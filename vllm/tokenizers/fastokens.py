@@ -37,3 +37,17 @@ def apply_fastokens_patch() -> None:
         )
 
     fastokens.patch_transformers()
+
+
+def ensure_modelscope_fastokens(tokenizer) -> None:
+    """Repair a ModelScope subclass loader that bypassed TokenizersBackend."""
+    import fastokens
+    from tokenizers import Tokenizer
+
+    if type(tokenizer).__module__ != "transformers.models.qwen3_5.tokenization_qwen3_5":
+        return
+    if not isinstance(tokenizer._tokenizer, Tokenizer):
+        return  # Already wrapped, or a different custom backend.
+
+    # Use the same configured shim as fastokens.patch_transformers().
+    fastokens._swap_backend(tokenizer, fastokens._ConfiguredTokenizerShim)
