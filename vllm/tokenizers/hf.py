@@ -8,6 +8,7 @@ from typing import TypeAlias, TypeVar
 
 from transformers import AutoTokenizer, PythonBackend, TokenizersBackend
 
+from vllm import envs
 from vllm.logger import init_logger
 from vllm.transformers_utils.config import get_sentence_transformer_tokenizer_config
 
@@ -222,5 +223,12 @@ class CachedHfTokenizer(TokenizerLike):
                 k: v.lower() for k, v in tokenizer.special_tokens_map.items()
             }
             tokenizer.add_special_tokens(special_tokens_map)
+
+        # ModelScope may have captured the original subclass loader before
+        # Fastokens patched the base class. Repair before caching or copying.
+        if envs.VLLM_USE_FASTOKENS and envs.VLLM_USE_MODELSCOPE:
+            from .fastokens import ensure_modelscope_fastokens
+
+            ensure_modelscope_fastokens(tokenizer)
 
         return get_cached_tokenizer(tokenizer)
